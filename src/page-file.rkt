@@ -84,6 +84,34 @@
     [("VIDEO") `(video (@ (src ,maybe-proxied-url) (controls)))]
     [else ""]))
 
+;; Fandom stores YouTube videos as files with mime "video/youtube": the "file" is
+;; only the thumbnail and the video ID lives in the metadata. Putting that thumbnail
+;; in a <video> tag can't play, so these get an Invidious embed (if configured) or
+;; a link to YouTube.
+(define (youtube-id imageinfo)
+  (and (equal? (jp "/mime" imageinfo #f) "video/youtube")
+       (let ([metadata (jp "/metadata" imageinfo #f)])
+         (and (list? metadata)
+              (for/first ([m (in-list metadata)]
+                          #:when (equal? (jp "/name" m #f) "videoId")
+                          #:when (and (string? (jp "/value" m #f))
+                                      (regexp-match? #px"^[A-Za-z0-9_-]{11}$" (jp "/value" m #f))))
+                (jp "/value" m #f))))))
+
+(define (youtube-html id thumbnail-url)
+  (define invidious (string-trim (config-get 'invidious_url) "/" #:left? #f))
+  (if (equal? invidious "")
+      `(div (a (@ (href ,(format "https://www.youtube.com/watch?v=~a" id)) (rel "noreferrer"))
+               (img (@ (src ,thumbnail-url) (alt "YouTube video")))
+               (br)
+               "Watch on YouTube"))
+      `(div (iframe (@ (src ,(format "~a/embed/~a" invidious id))
+                       (width "640") (height "360") (style "max-width:100%; border:0")
+                       (allow "fullscreen") (allowfullscreen "") (referrerpolicy "no-referrer")
+                       (title "Video")))
+            (p (a (@ (href ,(format "~a/watch?v=~a" invidious id)) (rel "noreferrer"))
+                  "Open in Invidious")))))
+
 (define (generate-results-page #:req req
                                #:source-url source-url
                                #:wikiname wikiname
@@ -98,14 +126,19 @@
   (define username (jp "/imageinfo/0/user" imageinfo-inner))
   (define maybe-proxied-image-url
     (if (config-true? 'strict_proxy) (u-proxy-url image-url) image-url))
+  (define yt-id (youtube-id (jp "/imageinfo/0" imageinfo-inner)))
   (generate-wiki-page
    #:req req
    #:source-url source-url
    #:wikiname wikiname
    #:title title
    #:siteinfo siteinfo
-   `(div ,(get-media-html maybe-proxied-image-url (jp "/imageinfo/0" imageinfo-inner))
-         (p (a (@ (href ,maybe-proxied-image-url)) "Download original file"))
+   `(div ,(if yt-id
+              (youtube-html yt-id maybe-proxied-image-url)
+              (get-media-html maybe-proxied-image-url (jp "/imageinfo/0" imageinfo-inner)))
+         ,(if yt-id
+              ""
+              `(p (a (@ (href ,maybe-proxied-image-url)) "Download original file")))
          ,(if (pair? (jp "/parse/sections" wikipage))
               (update-tree-wiki (html->xexp (preprocess-html-wiki (jp "/parse/text" wikipage ""))) wikiname #:strict-proxy? (config-true? 'strict_proxy))
               ; file license info wasn't displayed in the description (example: /lgbtqia/wiki/File:Rainbow_Flag1.svg)
@@ -165,7 +198,7 @@
     (("action" . "query")
      ("titles" . ,prefixed-file)
      ("prop" . "imageinfo|fileusage")
-     ("iiprop" . "timestamp|user|canonicaltitle|url|size|mime|mediatype")
+     ("iiprop" . "timestamp|user|canonicaltitle|url|size|mime|mediatype|metadata")
      ("iilocalonly" . "true")
      ("format" . "json")
      ("formatversion" . "2")))]
@@ -278,3 +311,12 @@
                               #:title "File:Example file"
                               #:wikipage test-wikipage
                               #:imageinfo test-imageinfo-outer))))))
+
+(module+ test
+  (check-equal? (youtube-id (make-json '(: mime "video/youtube"
+                                          metadata ((: name "title" value "x")
+                                                    (: name "videoId" value "xZLETiGu9GM")))))
+                "xZLETiGu9GM")
+  (check-false (youtube-id (make-json '(: mime "image/png" mediatype "BITMAP"))))
+  (check-false (youtube-id (make-json '(: mime "video/youtube"
+                                         metadata ((: name "videoId" value "not-an-id")))))))

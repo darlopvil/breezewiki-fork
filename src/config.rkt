@@ -43,6 +43,9 @@
     (instance_is_official . "false") ; please don't turn this on, or you will make me very upset
     (log_outgoing . "true")
     (strict_proxy . "false")
+    ;; Invidious instance for YouTube videos stored as Fandom files (e.g. https://invidious.example.com).
+    ;; Empty: show the thumbnail linked to youtube.com instead of embedding anything.
+    (invidious_url . "")
 
     (feature_offline::enabled . "false")
     (feature_offline::format . "json.gz")
