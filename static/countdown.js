@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0
 // countdown timer for gacha enthusiasts
 // sample: bandori/wiki/BanG_Dream!_Wikia
 // sample: ensemble-stars/wiki/The_English_Ensemble_Stars_Wiki
@@ -51,3 +52,4 @@ document.querySelectorAll(".countdown").forEach(eCountdown => {
 	while (eDate.childNodes[0] !== undefined) eDate.childNodes[0].remove()
 	render(html`<${Countdown} display=${display} />`, eDate);
 })
+// @license-end

@@ -1,3 +1,4 @@
+// @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0
 import {h, htm, render, signal, computed, effect} from "preact"
 const html = htm.bind(h)
 
@@ -138,3 +139,4 @@ function error(data) {
 		render(html`<p>BreezeWiki wasn't able to load this page.</p><p><strong>${data.error.code}: ${data.error.info}</strong></p>`, eContent)
 	}
 }
+// @license-end
