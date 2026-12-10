@@ -59,6 +59,30 @@ This fork adds **support for Fandom's non-English language wikis** (the ones usi
   and infoboxes loaded straight from Wikia even with the option on. `page-wiki`,
   `page-category`, `page-file` and `page-wiki-offline` now pass it. With this and the previous
   fix, the visitor's browser never contacts Wikia: all media comes from the instance itself.
+- **Home page search resolves the wiki name:** the "Wiki name" field needs the Fandom subdomain
+  (`tombraider` for tombraider.fandom.com, whose wiki is actually called "Lara Croft Wiki"), and
+  anything else used to end on a misleading 404. `src/page-global-search.rkt` now normalizes the
+  input locally (lowercase, no diacritics, only subdomain characters, or the subdomain and
+  language taken from a pasted Fandom URL), checks the wiki exists with the memoized
+  `siteinfo-fetch` (no extra requests for valid wikis), and only when it doesn't, asks Fandom's
+  community search for similar wikis and lists them. Suggestions are cached for 24 h and capped
+  at 20 calls per minute.
+- **YouTube videos on file pages:** Fandom stores YouTube videos as files with mime
+  `video/youtube`, but the "file" is only the thumbnail and the video ID lives in the metadata,
+  so the page showed a `<video>` that couldn't play. `src/page-file.rkt` now reads the
+  `videoId` and embeds it from the Invidious instance set in the `invidious_url` option; when
+  it's empty (the default), the thumbnail links to youtube.com and nothing from Google is
+  embedded.
+- **Search on language wikis:** the header search on `/<wiki>/<lang>/...` sent queries to the
+  English wiki and dropped the language from result links. There's now a
+  `/<wiki>/<lang>/search` route, the Fandom search provider uses the language for the API
+  request and the links, and search suggestions keep it too. The home page search accepts
+  language wiki URLs (`pokemon.fandom.com/es`).
+- **Free JavaScript (LibreJS):** every script, including the inline one, carries GNU LibreJS
+  license labels (`// @license <magnet> <id>` ... `// @license-end`): AGPL-3.0 for the project's
+  own scripts, and Expat or Apache-2.0 for each library bundled in `static/preact.js` (preact,
+  hooks and signals; htm). The core features work without JavaScript; scripts only add search
+  suggestions, tabs and countdowns.
 
 ## Known limitations
 
@@ -73,9 +97,12 @@ This fork adds **support for Fandom's non-English language wikis** (the ones usi
 ## Running it
 
 The `docker-compose.yml` uses the upstream image only as a **runtime** (Racket and its
-libraries). The fork's code is bind-mounted over it: `src/`, `lib/`, `config.ini` and the CSS
-files in `static/`. Files that aren't mounted (`dist.rkt`, `breezewiki.rkt`, `static/main.css`
-and the scripts in `static/`) come from the image.
+libraries). The fork's code is bind-mounted over it: `src/`, `lib/`, `config.ini` and the whole
+`static/` folder (styles, the labeled scripts, and the `fandom-skin.css` you generate below).
+Mount `static/` as a folder rather than file by file: editors that save by replacing the file
+break single-file bind mounts. Only `dist.rkt` and `breezewiki.rkt` come from the image.
+
+Keep backups and other stray files out of `static/`: everything in it is served publicly.
 
 Pin the image by digest (`image: quay.io/pussthecatorg/breezewiki@sha256:...`) instead of
 `latest`: if upstream changes `dist.rkt` (for example, to load a page module this fork doesn't

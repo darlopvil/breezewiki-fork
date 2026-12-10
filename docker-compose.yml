@@ -1,7 +1,8 @@
 services:
   breezewiki:
     container_name: breezewiki_app
-    image: quay.io/pussthecatorg/breezewiki:latest
+    # Upstream image, used only as the Racket runtime. Pinned by digest: see "Running it" in the README.
+    image: quay.io/pussthecatorg/breezewiki@sha256:f455c10acecf127cdee3466b3bf26701b7334bc7f532bd79796ed1a7e9e4d4ad
     restart: unless-stopped
     environment:
       - LANG=C.UTF-8
@@ -10,9 +11,7 @@ services:
       - ./config.ini:/app/config.ini
       - ./src:/app/src
       - ./lib:/app/lib
-      - ./static/fandom-skin.css:/app/static/fandom-skin.css
-      - ./static/bw-custom.css:/app/static/bw-custom.css
-      - ./static/fandom-mainpage.css:/app/static/fandom-mainpage.css
+      - ./static:/app/static
     networks:
       - nginx-proxy-manager_default
 
