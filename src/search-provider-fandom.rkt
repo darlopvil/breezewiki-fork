@@ -18,13 +18,17 @@
 (define-endpoint
   search-endpoint
   [variables
-   (define wikiname (path/param-path (car (url-path (request-uri req)))))
+   (define segs (map path/param-path (url-path (request-uri req))))
+   (define wikiname (car segs))
+   ; /<wiki>/<lang>/search: search the language wiki, not the English one
+   (define lang-path (if (= (length segs) 3) (format "/~a" (cadr segs)) ""))
+   (define _set-lang (current-fandom-lang lang-path))
    (define params (url-query (request-uri req)))
    (define query (dict-ref params 'q #f))
    (define title "Search")
    (define path (format "Special:Search?~a" (params->query `(("query" . ,query)
                                                              ("search" . "internal")))))
-   (define source-url (format "https://~a.fandom.com/wiki/~a" wikiname path))]
+   (define source-url (format "https://~a.fandom.com~a/wiki/~a" wikiname lang-path path))]
   [endpoints
    (search
     (("action" . "query")
@@ -60,7 +64,7 @@
                            [size (jp "/size" result)])
                       ;; and make this x-expression...
                       `(li (@ (class "my-result"))
-                           (a (@ (class "my-result__link") (href ,(format "/~a/wiki/~a" wikiname page-path))) ; using unquote to insert the result page URL
+                           (a (@ (class "my-result__link") (href ,(format "/~a~a/wiki/~a" wikiname (current-fandom-lang) page-path))) ; using unquote to insert the result page URL
                               ,title) ; using unquote to insert the result page title
                            (div (@ (class "my-result__info")) ; constructing the line under the search result
                                 "last edited "

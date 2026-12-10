@@ -203,6 +203,7 @@
               ,(jsexpr->string (hasheq 'wikiname wikiname
                                        'strict_proxy (config-true? 'strict_proxy)
                                        'path path
+                                       'lang (current-fandom-lang)
                                        'jsonp jsonp-in)))
       (script (@ (type "importmap")) ,importmap)
       ,(if (config-true? 'feature_search_suggestions)
@@ -249,7 +250,7 @@
                                                segment))
                                          "/")))
                                 (nav (@ (class "sitesearch"))
-                                     (form (@ (action ,(format "/~a/search" wikiname))
+                                     (form (@ (action ,(format "/~a~a/search" wikiname (current-fandom-lang)))
                                               (class "bw-search-form")
                                               (id "bw-pr-search-form"))
                                            (label (@ (for "bw-search-input")) "Search ")
